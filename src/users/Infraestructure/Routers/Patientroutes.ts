@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { RequestHandler, Router } from "express";
 import rateLimit from "express-rate-limit";
 import { PatientController } from "../Controllers/Patientscontroller";
 import { authMiddleware, AuthRequest } from "../../../core/AuthMiddleware";
@@ -14,7 +14,8 @@ const linkLimiter = rateLimit({
 
 export function RegisterPatientRoutes(
   router: Router,
-  controller: PatientController
+  controller: PatientController,
+  deviceAuth: RequestHandler
 ): void {
   const group = Router();
 
@@ -34,4 +35,9 @@ export function RegisterPatientRoutes(
   );
 
   router.use("/api/patients", group);
+
+  // Teléfono del paciente (device_token): guarda su token de Firebase
+  router.put("/api/device/fcm-token", deviceAuth, (req, res) =>
+    controller.updateFcmToken(req, res)
+  );
 }

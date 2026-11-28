@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS patient_devices (
   patient_id INT UNSIGNED NOT NULL,
   device_id VARCHAR(190) NOT NULL,
   token_hash CHAR(64) NOT NULL UNIQUE,
+  fcm_token VARCHAR(512) NULL,
   linked_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_pd_patient FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE,
   CONSTRAINT uq_pd_patient_device UNIQUE (patient_id, device_id)

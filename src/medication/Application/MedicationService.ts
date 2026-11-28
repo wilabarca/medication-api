@@ -5,6 +5,7 @@ import {
 } from "../Domain/Entities/Medication";
 import { MedicationRepository } from "../Domain/Repositories/MedicationRepository";
 import { NotFoundError, ValidationError, requireId } from "../../core/Errors";
+import { PushNotifier } from "../../core/Push";
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -13,7 +14,10 @@ const MAX_PHOTO_CHARS = 300_000; // ~225 KB de imagen; el teléfono la reduce a 
 const BASE64_RE = /^[A-Za-z0-9+/=\r\n]+$/;
 
 export class MedicationService {
-  constructor(private readonly repository: MedicationRepository) {}
+  constructor(
+    private readonly repository: MedicationRepository,
+    private readonly push?: PushNotifier
+  ) {}
 
   // El cuidador sale del JWT, nunca del body
   async create(caregiverId: string, body: any): Promise<Medication> {
@@ -24,7 +28,9 @@ export class MedicationService {
       throw new NotFoundError("Paciente no encontrado");
     }
 
-    return this.repository.create({ ...data, patientId });
+    const created = await this.repository.create({ ...data, patientId });
+    void this.push?.notifyPatient(patientId); // el teléfono del paciente se entera al momento
+    return created;
   }
 
   async getById(id: string, caregiverId: string): Promise<Medication> {
@@ -48,12 +54,15 @@ export class MedicationService {
 
   async update(id: string, caregiverId: string, body: any): Promise<Medication> {
     const medication = await this.getById(id, caregiverId);
-    return this.repository.update(medication.id, this.parseFields(body));
+    const updated = await this.repository.update(medication.id, this.parseFields(body));
+    void this.push?.notifyPatient(medication.patientId);
+    return updated;
   }
 
   async delete(id: string, caregiverId: string): Promise<void> {
     const medication = await this.getById(id, caregiverId);
     await this.repository.delete(medication.id);
+    void this.push?.notifyPatient(medication.patientId);
   }
 
   // ---------- validación ----------

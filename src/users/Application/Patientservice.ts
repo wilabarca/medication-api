@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { Patient, PatientData } from "../Domain/Entities/Patient";
 import { PatientRepository } from "../Domain/Repositories/Patientrepository";
 import { NotFoundError, ValidationError, requireId } from "../../core/Errors";
+import { PushNotifier } from "../../core/Push";
 
 // Sin 0/O/1/I para que el código sea fácil de leer y teclear
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -18,7 +19,10 @@ function randomCode(): string {
 }
 
 export class PatientService {
-  constructor(private repository: PatientRepository) {}
+  constructor(
+    private repository: PatientRepository,
+    private push?: PushNotifier
+  ) {}
 
   // ---------- CRUD (cuidador) ----------
   async create(caregiverId: string, body: any): Promise<Patient> {
@@ -52,8 +56,13 @@ export class PatientService {
   }
 
   async delete(id: string, caregiverId: string): Promise<void> {
-    const deleted = await this.repository.delete(requireId(id, "ID del paciente"), caregiverId);
+    const patientId = requireId(id, "ID del paciente");
+    // Los tokens se leen antes: al borrar el paciente se borran también sus teléfonos
+    const tokens = (await this.push?.tokensOf(patientId)) ?? [];
+    const deleted = await this.repository.delete(patientId, caregiverId);
     if (!deleted) throw new NotFoundError("Paciente no encontrado");
+    // El teléfono sincroniza, recibe 401 y se desvincula solo (apaga sus alarmas)
+    void this.push?.sendSync(tokens);
   }
 
   // ---------- Vinculación por código / QR ----------
@@ -80,7 +89,7 @@ export class PatientService {
 
   // Teléfono del paciente: canjea el código y recibe un token de dispositivo.
   // Devuelve null (mismo mensaje) si el código no existe, expiró o ya se usó.
-  async linkDevice(code: unknown, deviceId: unknown) {
+  async linkDevice(code: unknown, deviceId: unknown, fcmToken?: unknown) {
     if (typeof deviceId !== "string" || !deviceId.trim() || deviceId.length > 190) {
       throw new ValidationError("El identificador del dispositivo es obligatorio");
     }
@@ -94,9 +103,27 @@ export class PatientService {
     if (!(await this.repository.consumeLinkCode(patient.id, normalized))) return null;
 
     const deviceToken = crypto.randomBytes(32).toString("hex");
-    await this.repository.upsertDevice(patient.id, deviceId.trim(), sha256(deviceToken));
+    await this.repository.upsertDevice(
+      patient.id,
+      deviceId.trim(),
+      sha256(deviceToken),
+      this.parseFcmToken(fcmToken)
+    );
 
     return { patientId: patient.id, patientName: patient.name, deviceToken };
+  }
+
+  // Teléfono del paciente: Firebase le dio un token nuevo
+  async updateFcmToken(deviceToken: string, fcmToken: unknown): Promise<void> {
+    const token = this.parseFcmToken(fcmToken);
+    if (!token) throw new ValidationError("El token de Firebase no es válido");
+    await this.repository.setFcmToken(sha256(deviceToken), token);
+  }
+
+  private parseFcmToken(value: unknown): string | null {
+    if (typeof value !== "string") return null;
+    const token = value.trim();
+    return token.length > 0 && token.length <= 512 ? token : null;
   }
 
   // Middleware del dispositivo: devuelve el patientId o null

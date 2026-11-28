@@ -112,12 +112,28 @@ export class MySQLPatientRepository implements PatientRepository {
     return result.affectedRows === 1;
   }
 
-  async upsertDevice(patientId: string, deviceId: string, tokenHash: string): Promise<void> {
+  async upsertDevice(
+    patientId: string,
+    deviceId: string,
+    tokenHash: string,
+    fcmToken: string | null = null
+  ): Promise<void> {
     await this.db.execute(
-      `INSERT INTO patient_devices (patient_id, device_id, token_hash) VALUES (?, ?, ?)
-       ON DUPLICATE KEY UPDATE token_hash = VALUES(token_hash), linked_at = NOW()`,
-      [patientId, deviceId, tokenHash]
+      `INSERT INTO patient_devices (patient_id, device_id, token_hash, fcm_token) VALUES (?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE token_hash = VALUES(token_hash),
+                               fcm_token = COALESCE(VALUES(fcm_token), fcm_token),
+                               linked_at = NOW()`,
+      [patientId, deviceId, tokenHash, fcmToken]
     );
+  }
+
+  // Token de Firebase del teléfono (lo renueva Firebase de vez en cuando)
+  async setFcmToken(tokenHash: string, fcmToken: string): Promise<boolean> {
+    const [result] = await this.db.execute<mysql.ResultSetHeader>(
+      `UPDATE patient_devices SET fcm_token = ? WHERE token_hash = ?`,
+      [fcmToken, tokenHash]
+    );
+    return result.affectedRows > 0;
   }
 
   async findPatientIdByTokenHash(tokenHash: string): Promise<string | null> {

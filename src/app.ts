@@ -19,6 +19,7 @@ import { MySQLMedicationRepository } from "./medication/Infraestructure/DataBase
 
 import { deviceAuthMiddleware } from "./core/AuthMiddleware";
 import { initDB, pool } from "./core/MySQL";
+import { PushNotifier } from "./core/Push";
 
 const app = express();
 
@@ -79,6 +80,9 @@ export async function initializeRoutes(): Promise<void> {
   // Comprobar conexión y crear las tablas.
   await initDB();
 
+  // Push de Firebase: avisa a los teléfonos de los pacientes cuando algo cambia.
+  const pushNotifier = new PushNotifier(pool);
+
   // Módulo de usuarios (cuidadores).
   const userRepository = new MySQLUserRepository(pool);
   const userService = new UserService(userRepository);
@@ -86,12 +90,12 @@ export async function initializeRoutes(): Promise<void> {
 
   // Módulo de pacientes y vinculación por código/QR.
   const patientRepository = new MySQLPatientRepository(pool);
-  const patientService = new PatientService(patientRepository);
+  const patientService = new PatientService(patientRepository, pushNotifier);
   const patientController = new PatientController(patientService);
 
   // Módulo de medicamentos (con sus horarios).
   const medicationRepository = new MySQLMedicationRepository(pool);
-  const medicationService = new MedicationService(medicationRepository);
+  const medicationService = new MedicationService(medicationRepository, pushNotifier);
   const medicationController = new MedicationController(medicationService);
 
   // Autenticación del teléfono del paciente (device_token).
@@ -101,7 +105,7 @@ export async function initializeRoutes(): Promise<void> {
 
   // Registrar las rutas de los módulos.
   RegisterUserRoutes(app, userController);
-  RegisterPatientRoutes(app, patientController);
+  RegisterPatientRoutes(app, patientController, deviceAuth);
   RegisterMedicationRoutes(app, medicationController, deviceAuth);
 
   // Ruta principal.

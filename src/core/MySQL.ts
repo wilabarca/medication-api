@@ -67,12 +67,24 @@ async function createTables(): Promise<void> {
 }
 
 // Verificar conexión e inicializar tablas.
+// CREATE TABLE IF NOT EXISTS no agrega columnas a tablas que ya existen: se añaden aquí.
+async function ensureColumns(): Promise<void> {
+  const [rows] = await pool.query<mysql.RowDataPacket[]>(
+    "SHOW COLUMNS FROM patient_devices LIKE 'fcm_token'"
+  );
+  if (rows.length === 0) {
+    await pool.query('ALTER TABLE patient_devices ADD COLUMN fcm_token VARCHAR(512) NULL');
+    console.log('Columna patient_devices.fcm_token agregada');
+  }
+}
+
 export async function initDB(): Promise<void> {
   try {
     await pool.query('SELECT 1');
     console.log('Conexión con MySQL establecida');
 
     await createTables();
+    await ensureColumns();
 
     console.log('Base de datos de Medication inicializada');
   } catch (error) {

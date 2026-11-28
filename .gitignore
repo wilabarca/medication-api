@@ -13,6 +13,8 @@ coverage/
 
 # Certificados privados y claves
 certs/
+firebase*.json
+*-firebase-adminsdk-*.json
 *.pem
 *.key
 *.p12

@@ -65,10 +65,25 @@ export class PatientController {
     }
   }
 
+  // PUT /api/device/fcm-token   (device_token: lo llama el celular del paciente)
+  async updateFcmToken(req: Request, res: Response): Promise<void> {
+    try {
+      const deviceToken = String(req.headers.authorization ?? "").replace(/^Bearer /, "");
+      await this.service.updateFcmToken(deviceToken, req.body?.token);
+      res.status(200).json({ message: "Token de notificaciones actualizado" });
+    } catch (error) {
+      sendError(res, error, "PatientController.updateFcmToken");
+    }
+  }
+
   // POST /api/patients/link   (público: lo llama el celular del paciente)
   async link(req: Request, res: Response): Promise<void> {
     try {
-      const result = await this.service.linkDevice(req.body?.code, req.body?.deviceId);
+      const result = await this.service.linkDevice(
+        req.body?.code,
+        req.body?.deviceId,
+        req.body?.fcmToken
+      );
       if (!result) {
         res.status(400).json({ message: "Código inválido o expirado" });
         return;

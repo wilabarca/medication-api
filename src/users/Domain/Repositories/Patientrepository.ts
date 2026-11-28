@@ -15,6 +15,7 @@ export interface PatientRepository {
   consumeLinkCode(id: string, code: string): Promise<boolean>;
 
   // Teléfono del paciente
-  upsertDevice(patientId: string, deviceId: string, tokenHash: string): Promise<void>;
+  upsertDevice(patientId: string, deviceId: string, tokenHash: string, fcmToken?: string | null): Promise<void>;
+  setFcmToken(tokenHash: string, fcmToken: string): Promise<boolean>;
   findPatientIdByTokenHash(tokenHash: string): Promise<string | null>;
 }
