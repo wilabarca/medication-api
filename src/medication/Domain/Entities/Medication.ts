@@ -17,7 +17,7 @@ export interface MedicationData {
   description: string | null;
   dosage: string;
   instructions: string | null;
-  imageUrl: string | null;
+  photo: string | null; // foto en JPEG codificada en base64 (sin prefijo "data:")
   startDate: string; // "YYYY-MM-DD"
   endDate: string | null;
   schedules: ScheduleData[];

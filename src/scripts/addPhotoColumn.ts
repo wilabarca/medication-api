@@ -1,5 +1,5 @@
 import type { RowDataPacket } from "mysql2";
-import { pool, closeConnection } from "../src/core/MySQL";
+import { pool, closeConnection } from "../core/MySQL";
 
 async function getColumns(table: string): Promise<string[]> {
   const [rows] = await pool.query<RowDataPacket[]>(`SHOW COLUMNS FROM ${table}`);

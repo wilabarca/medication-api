@@ -9,6 +9,8 @@ import { NotFoundError, ValidationError, requireId } from "../../core/Errors";
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_SCHEDULES = 24;
+const MAX_PHOTO_CHARS = 300_000; // ~225 KB de imagen; el teléfono la reduce a unos 60 KB
+const BASE64_RE = /^[A-Za-z0-9+/=\r\n]+$/;
 
 export class MedicationService {
   constructor(private readonly repository: MedicationRepository) {}
@@ -70,11 +72,19 @@ export class MedicationService {
       dosage,
       description: this.optionalText(body?.description, "La descripción", 5000),
       instructions: this.optionalText(body?.instructions, "Las indicaciones", 5000),
-      imageUrl: this.optionalText(body?.imageUrl, "La URL de la imagen", 500),
+      photo: this.parsePhoto(body?.photo),
       startDate,
       endDate,
       schedules: this.parseSchedules(body?.schedules),
     };
+  }
+
+  private parsePhoto(value: unknown): string | null {
+    if (value === undefined || value === null || value === "") return null;
+    if (typeof value !== "string" || value.length > MAX_PHOTO_CHARS || !BASE64_RE.test(value)) {
+      throw new ValidationError("La foto no es válida o supera el tamaño permitido");
+    }
+    return value.replace(/\s/g, "");
   }
 
   private parseSchedules(value: unknown): ScheduleData[] {

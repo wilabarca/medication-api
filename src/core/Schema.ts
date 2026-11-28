@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS medications (
   description TEXT NULL,
   dosage VARCHAR(100) NOT NULL,
   instructions TEXT NULL,
-  image_url VARCHAR(500) NULL,
+  photo MEDIUMTEXT NULL,
   start_date DATE NOT NULL,
   end_date DATE NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,

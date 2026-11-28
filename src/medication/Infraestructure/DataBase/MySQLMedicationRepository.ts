@@ -14,7 +14,7 @@ type MedicationRow = {
   description: string | null;
   dosage: string;
   instructions: string | null;
-  image_url: string | null;
+  photo: string | null;
   start_date: Date | string;
   end_date: Date | string | null;
   created_at: Date;
@@ -80,7 +80,7 @@ export class MySQLMedicationRepository implements MedicationRepository {
       description: row.description,
       dosage: row.dosage,
       instructions: row.instructions,
-      imageUrl: row.image_url,
+      photo: row.photo,
       startDate: toDateString(row.start_date),
       endDate: row.end_date ? toDateString(row.end_date) : null,
       schedules: byMedication.get(String(row.id)) ?? [],
@@ -118,11 +118,11 @@ export class MySQLMedicationRepository implements MedicationRepository {
 
       const [result] = await connection.execute<mysql.ResultSetHeader>(
         `INSERT INTO medications
-          (patient_id, name, description, dosage, instructions, image_url, start_date, end_date)
+          (patient_id, name, description, dosage, instructions, photo, start_date, end_date)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           data.patientId, data.name, data.description, data.dosage,
-          data.instructions, data.imageUrl, data.startDate, data.endDate,
+          data.instructions, data.photo, data.startDate, data.endDate,
         ]
       );
 
@@ -167,11 +167,11 @@ export class MySQLMedicationRepository implements MedicationRepository {
       await connection.execute(
         `UPDATE medications
          SET name = ?, description = ?, dosage = ?, instructions = ?,
-             image_url = ?, start_date = ?, end_date = ?
+             photo = ?, start_date = ?, end_date = ?
          WHERE id = ?`,
         [
           data.name, data.description, data.dosage, data.instructions,
-          data.imageUrl, data.startDate, data.endDate, id,
+          data.photo, data.startDate, data.endDate, id,
         ]
       );
 
