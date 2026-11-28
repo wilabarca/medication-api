@@ -60,12 +60,20 @@ export class MySQLPatientRepository implements PatientRepository {
   }
 
   async update(id: string, caregiverId: string, data: Partial<PatientData>): Promise<Patient | null> {
-    await this.db.execute(
-      `UPDATE patients
-       SET name = COALESCE(?, name), age = COALESCE(?, age), gender = COALESCE(?, gender)
-       WHERE id = ? AND caregiver_id = ?`,
-      [data.name ?? null, data.age ?? null, data.gender ?? null, id, caregiverId]
-    );
+    // Solo se actualizan los campos que llegaron. Con COALESCE no se podía borrar la edad
+    // ni el sexo: un null se confundía con "no enviado" y se conservaba el valor anterior.
+    const sets: string[] = [];
+    const values: (string | number | null)[] = [];
+    if (data.name !== undefined) { sets.push("name = ?"); values.push(data.name); }
+    if (data.age !== undefined) { sets.push("age = ?"); values.push(data.age); }
+    if (data.gender !== undefined) { sets.push("gender = ?"); values.push(data.gender); }
+
+    if (sets.length > 0) {
+      await this.db.execute(
+        `UPDATE patients SET ${sets.join(", ")} WHERE id = ? AND caregiver_id = ?`,
+        [...values, id, caregiverId]
+      );
+    }
     return this.getOwned(id, caregiverId);
   }
 

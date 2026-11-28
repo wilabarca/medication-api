@@ -120,13 +120,17 @@ export class PatientService {
         throw new ValidationError("La edad debe ser un entero entre 0 y 120");
       }
       out.age = body.age;
+    } else if (body?.age === null) {
+      out.age = null; // null explícito = borrar la edad
     }
 
     if (body?.gender !== undefined && body.gender !== null) {
       if (typeof body.gender !== "string" || body.gender.trim().length > 20) {
         throw new ValidationError("El sexo no es válido (máx. 20 caracteres)");
       }
-      out.gender = body.gender.trim() || null;
+      out.gender = body.gender.trim() || null; // "" = borrar el sexo
+    } else if (body?.gender === null) {
+      out.gender = null;
     }
 
     return out;
